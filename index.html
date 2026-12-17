@@ -51,7 +51,10 @@ small{color:var(--m)}
     <select id="cat"><option value="">Todas las categorías</option><option>Código & Apps</option><option>APKs</option><option>Comprimidos</option><option>Documentos & Skills</option><option>Fotos & Imágenes</option><option>Videos</option></select>
     <button class="go" id="rescan">🔄 Actualizar</button>
   </div>
-  <small id="fstat">Indexando almacenamiento…</small>
+  <div class="row" style="align-items:center;justify-content:space-between">
+    <small id="fstat">Indexando almacenamiento…</small>
+    <button class="mini go" id="permBtn" style="display:none" onclick="window.AndroidVault&&window.AndroidVault.askPerm()">🔓 Activar Acceso Total a Archivos</button>
+  </div>
   <div id="flist"></div>
 </section>
 
@@ -162,7 +165,7 @@ function renderFiles(){
   });
   $('#fstat').textContent=`Mostrando ${shown} de ${allItems.length} archivos indexados (ordenados por fecha y hora).`;
 }
-async function loadScan(){const r=await fetch('http://127.0.0scan');const j=await r.json();allItems=j.items||[];renderFiles()}
+async function loadScan(){const r=await fetch('http://127.0.0scan');const j=await r.json();allItems=j.items||[];if(window.AndroidVault&&!window.AndroidVault.hasPerm()){$('#permBtn').style.display='inline-block';}else if($('#permBtn')){$('#permBtn').style.display='none';}renderFiles()}
 $('#q').oninput=renderFiles;$('#cat').onchange=renderFiles;$('#rescan').onclick=loadScan;
 
 async function openFile(path,name){
