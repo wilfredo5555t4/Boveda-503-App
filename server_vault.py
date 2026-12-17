@@ -121,10 +121,19 @@ class VaultHandler(BaseHTTPRequestHandler):
             proj = body.get("project", "sysner")
             action = body.get("action", "sync_all")
             MAP = {
-                "sysner": {"dir": str(HOME / "sysner-workspace/app"), "repo": "wilfredo5555t4/Sysner-Ingeniero-Maestro-de-Compilaci-n", "apk": "Sysner-Ingeniero-Maestro.apk", "vercel": True},
-                "hub":    {"dir": str(HOME / "hub"), "repo": "wilfredo5555t4/Hub-IA-App", "apk": "Hub-IA.apk", "vercel": True},
-                "boveda": {"dir": str(HOME / "boveda-503"), "repo": "wilfredo5555t4/Boveda-503-App", "apk": "Boveda-503.apk", "vercel": True},
-                "elite":  {"dir": str(HOME / "elite-engineering-ai"), "repo": "", "apk": "ELITE-ENGINEERING-AI.apk", "vercel": False},
+                "sysner":    {"dir": str(HOME / "sysner-workspace/app"), "repo": "wilfredo5555t4/Sysner-Ingeniero-Maestro-de-Compilaci-n", "apk": "Sysner-Ingeniero-Maestro.apk", "vercel": True},
+                "hub":       {"dir": str(HOME / "hub"), "repo": "wilfredo5555t4/Hub-IA-App", "apk": "Hub-IA.apk", "vercel": True},
+                "boveda":    {"dir": str(HOME / "boveda-503"), "repo": "wilfredo5555t4/Boveda-503-App", "apk": "Boveda-503.apk", "vercel": True},
+                "elite":     {"dir": str(HOME / "elite-engineering-ai"), "repo": "wilfredo5555t4/elite-engineering-ai", "apk": "ELITE-ENGINEERING-AI.apk", "vercel": False},
+                "pulso_nat": {"dir": str(HOME / "pulso"), "repo": "wilfredo5555t4/biosensor-pulso-nativo", "apk": "biosensor-pulso-nativo.apk", "vercel": False},
+                "pulso_pro": {"dir": str(HOME / "pulso"), "repo": "wilfredo5555t4/biosensor-pulso-pro", "apk": "biosensor-pulso-pro.apk", "vercel": False},
+                "ollama":    {"dir": str(HOME), "repo": "wilfredo5555t4/Ollama-Pocket", "apk": "Ollama-Pocket.apk", "vercel": False},
+                "imperial":  {"dir": str(HOME / "imperial-chat-pro"), "repo": "wilfredo5555t4/ImperialBrowserPro", "apk": "ImperialBrowserPro.apk", "vercel": False},
+                "codescope": {"dir": str(HOME), "repo": "wilfredo5555t4/CodeScopeChaquopy", "apk": "CodeScopeChaquopy.apk", "vercel": False},
+                "codenat":   {"dir": str(HOME), "repo": "wilfredo5555t4/CodeScopeNative", "apk": "CodeScopeNative.apk", "vercel": False},
+                "corrector": {"dir": str(HOME), "repo": "wilfredo5555t4/code-corrector-ai", "apk": "code-corrector-ai.apk", "vercel": False},
+                "creador":   {"dir": str(HOME), "repo": "wilfredo5555t4/creador-de-aplicaciones-premium", "apk": "creador-de-aplicaciones-premium.apk", "vercel": False},
+                "detector":  {"dir": str(HOME), "repo": "wilfredo5555t4/detector-ir-de-codigo", "apk": "detector-ir-de-codigo.apk", "vercel": False},
             }
             cfg = MAP.get(proj)
             if not cfg: return self.send_json({"ok": False, "log": "Proyecto no encontrado"})

@@ -84,10 +84,19 @@ small{color:var(--m)}
     <small>Actualiza y coordina cada proyecto entre tu teléfono, GitHub Actions y Vercel en un solo toque.</small>
     <div class="row" style="margin-top:8px;margin-bottom:8px">
       <select id="autoProjSel">
-        <option value="sysner">Sysner — Ingeniero Maestro v3</option>
-        <option value="hub">Hub IA · Cerebro Central</option>
-        <option value="boveda">Bóveda & Gestor Maestro 503</option>
-        <option value="elite">Sebastián / Elite Engineering AI</option>
+        <option value="sysner">01. Sysner — Ingeniero Maestro v3 (Vercel + APK)</option>
+        <option value="hub">02. Hub IA · Cerebro Central (Vercel + APK)</option>
+        <option value="boveda">03. Bóveda & Gestor Maestro 503 (Vercel + APK)</option>
+        <option value="elite">04. Sebastián / Elite Engineering AI (APK)</option>
+        <option value="pulso_nat">05. Biosensor Pulso Nativo 29MB (APK)</option>
+        <option value="pulso_pro">06. Biosensor Pulso Pro (APK)</option>
+        <option value="ollama">07. Ollama Pocket (APK)</option>
+        <option value="imperial">08. Imperial Browser Pro (APK)</option>
+        <option value="codescope">09. CodeScope Chaquopy (APK)</option>
+        <option value="codenat">10. CodeScope Native (APK)</option>
+        <option value="corrector">11. Code Corrector AI (APK)</option>
+        <option value="creador">12. Creador de Aplicaciones Premium (APK)</option>
+        <option value="detector">13. Detector IR de Código (APK)</option>
       </select>
       <button class="go" id="btnAutoAll">⚡ ACTUALIZAR TODO AUTOMÁTICO</button>
     </div>
@@ -154,10 +163,19 @@ async function loadApks(){
 $('#reapk').onclick=loadApks;
 
 const PROJS=[
-  {id:'sysner',name:'Sysner — Ingeniero Maestro v3',desc:'~/sysner-workspace/app · Vercel + APK'},
-  {id:'hub',name:'Hub IA · Cerebro Central',desc:'~/hub · Vercel + APK'},
-  {id:'boveda',name:'Bóveda & Gestor Maestro 503',desc:'~/boveda-503 · Vercel + APK'},
-  {id:'elite',name:'Sebastián / Elite Engineering AI',desc:'~/elite-engineering-ai · Local + APK'}
+  {id:'sysner',name:'#01 Sysner — Ingeniero Maestro v3',desc:'~/sysner-workspace/app · Vercel + APK'},
+  {id:'hub',name:'#02 Hub IA · Cerebro Central',desc:'~/hub · Vercel + APK'},
+  {id:'boveda',name:'#03 Bóveda & Gestor Maestro 503',desc:'~/boveda-503 · Vercel + APK'},
+  {id:'elite',name:'#04 Sebastián / Elite Engineering AI',desc:'~/elite-engineering-ai · Local + APK'},
+  {id:'pulso_nat',name:'#05 Biosensor Pulso Nativo (29 MB)',desc:'~/pulso · Cámara + CHROM + APK'},
+  {id:'pulso_pro',name:'#06 Biosensor Pulso Pro',desc:'~/pulso · PPG Web/APK'},
+  {id:'ollama',name:'#07 Ollama Pocket',desc:'Motor LLM Local Android · APK'},
+  {id:'imperial',name:'#08 Imperial Browser Pro',desc:'Navegador Pro · APK'},
+  {id:'codescope',name:'#09 CodeScope Chaquopy',desc:'Python Runtime Android · APK'},
+  {id:'codenat',name:'#10 CodeScope Native',desc:'Inspector Nativo · APK'},
+  {id:'corrector',name:'#11 Code Corrector AI',desc:'Auditoría de Código · APK'},
+  {id:'creador',name:'#12 Creador de Aplicaciones Premium',desc:'Generador Apps · APK'},
+  {id:'detector',name:'#13 Detector IR de Código',desc:'Escáner IR · APK'}
 ];
 function renderSync(){
   const box=$('#projCards');if(!box)return;box.textContent='';
