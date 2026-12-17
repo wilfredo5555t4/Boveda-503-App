@@ -52,7 +52,7 @@ small{color:var(--m)}
     <button class="go" id="rescan">🔄 Actualizar</button>
   </div>
   <div class="row" style="align-items:center;justify-content:space-between">
-    <small id="fstat">Indexando almacenamiento…</small>
+    <div class="row" style="align-items:center;justify-content:space-between"><small id="fstat">Indexando almacenamiento…</small><button class="mini go" id="permBtn" style="display:none" onclick="window.AndroidVault&&window.AndroidVault.askPerm()">🔓 Dar Permiso a Todos los Archivos</button></div>
     <button class="mini go" id="permBtn" style="display:none" onclick="window.AndroidVault&&window.AndroidVault.askPerm()">🔓 Activar Acceso Total a Archivos</button>
   </div>
   <div id="flist"></div>
@@ -111,19 +111,21 @@ small{color:var(--m)}
 "use strict";
 const API="http://localhost:8070";
 async function apiGet(path){
+  if(window.AndroidVault){
+    try{
+      if(path==='/api/scan')return JSON.parse(window.AndroidVault.scanAll());
+      if(path==='/api/apks')return JSON.parse(window.AndroidVault.listApks());
+      if(path.startsWith('/api/read?path=')){
+        const fp=decodeURIComponent(path.split('path=')[1]);
+        return {path:fp,content:window.AndroidVault.readText(fp)};
+      }
+    }catch(e){console.error(e);}
+  }
   try{
-    const c=new AbortController();setTimeout(()=>c.abort(),900);
+    const c=new AbortController();setTimeout(()=>c.abort(),1200);
     const r=await fetch(API+path,{signal:c.signal});
     if(r.ok)return await r.json();
   }catch(e){}
-  if(window.AndroidVault){
-    if(path==='/api/scan')return JSON.parse(window.AndroidVault.scanAll());
-    if(path==='/api/apks')return JSON.parse(window.AndroidVault.listApks());
-    if(path.startsWith('/api/read?path=')){
-      const fp=decodeURIComponent(path.split('path=')[1]);
-      return {path:fp,content:window.AndroidVault.readText(fp)};
-    }
-  }
   return {};
 }
 async function apiPost(path,body){
@@ -169,6 +171,7 @@ async function loadScan(){const r=await fetch('http://127.0.0scan');const j=awai
 $('#q').oninput=renderFiles;$('#cat').onchange=renderFiles;$('#rescan').onclick=loadScan;
 
 async function openFile(path,name){
+  if(window.AndroidVault && /\.(pdf|png|jpg|jpeg|webp|gif|heic|mp4|mkv|mov|avi|3gp|webm|mp3|wav|doc|docx|xlsx)$/i.test(name)){window.AndroidVault.openNative(path);return;}
   curPath=path;$('#vtitle').textContent=name;$('nav button[data-t="viewer"]').click();
   if(/\.(pdf|png|jpg|jpeg|webp)$/i.test(name)){$('#vedit').style.display='none';$('#vpdf').style.display='block';$('#vpdf').src='http://127.0.0'+encodeURIComponent(path);return}
   $('#vpdf').style.display='none';$('#vedit').style.display='block';
