@@ -42,6 +42,7 @@ small{color:var(--m)}
   <button data-t="files" class="on">📁 Archivos (#01…)</button>
   <button data-t="apks">📲 Gestor APKs</button>
   <button data-t="viewer">👁️ Visor / Editor</button>
+  <button data-t="sync">🚀 Compilar / Nube</button>
 </nav>
 
 <section id="files" class="pane on">
@@ -77,8 +78,17 @@ small{color:var(--m)}
   <textarea id="vedit" style="flex:1;width:100%;font-family:monospace;color:#34D399" placeholder="Aquí se abrirá el código, texto o JSON…"></textarea>
 </section>
 
+<section id="sync" class="pane">
+  <div class="card">
+    <h4 style="color:var(--a);margin:0 0 6px">🚀 Sincronización Total: Git + APK Android + Nube Vercel</h4>
+    <small>Actualiza y coordina cada proyecto entre tu teléfono, GitHub Actions y Vercel en un solo toque.</small>
+    <div id="projCards" style="margin-top:8px"></div>
+  </div>
+  <pre id="syncLog" style="flex:1;min-height:140px;background:var(--p);border:1px solid var(--l);border-radius:8px;padding:10px;color:#34D399;white-space:pre-wrap;overflow:auto;margin:0;font-size:.8rem">Listo para sincronizar proyectos…</pre>
+</section>
 <script>
 "use strict";
+const API="http://localhost:8070";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let allItems=[],curPath='';
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
@@ -133,5 +143,37 @@ async function loadApks(){
   $('#astat').textContent=`${(j.apks||[]).length} APKs encontrados en /sdcard/Download/APKs_Listos_Para_Instalar/`;
 }
 $('#reapk').onclick=loadApks;
+
+const PROJS=[
+  {id:'sysner',name:'Sysner — Ingeniero Maestro v3',desc:'~/sysner-workspace/app · Vercel + APK'},
+  {id:'hub',name:'Hub IA · Cerebro Central',desc:'~/hub · Vercel + APK'},
+  {id:'boveda',name:'Bóveda & Gestor Maestro 503',desc:'~/boveda-503 · Vercel + APK'},
+  {id:'elite',name:'Sebastián / Elite Engineering AI',desc:'~/elite-engineering-ai · Local + APK'}
+];
+function renderSync(){
+  const box=$('#projCards');if(!box)return;box.textContent='';
+  PROJS.forEach(pr=>{
+    const c=document.createElement('div');c.className='card';c.style.marginBottom='6px';
+    c.innerHTML=`<strong>${pr.name}</strong><br><small>${pr.desc}</small>`;
+    const r=document.createElement('div');
+    const btns=[
+      ['⬆️ Subir a Git + Compilar','git_push','mini sky'],
+      ['⬇️ Descargar APK','dl_apk','mini go'],
+      ['☁️ Actualizar Nube (Vercel)','vercel','mini'],
+      ['🔄 Sincronizar Todo','sync_all','mini ok']
+    ];
+    btns.forEach(([lbl,act,cls])=>{
+      const b=document.createElement('button');b.className=cls;b.textContent=lbl;
+      b.onclick=async()=>{
+        const log=$('#syncLog');log.textContent=`⏳ Ejecutando [${lbl}] en ${pr.name}…`;
+        const res=await fetch(API+'/api/deploy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:pr.id,action:act})});
+        const j=await res.json();log.textContent=j.log||'Completado.';loadApks();
+      };
+      r.append(b);
+    });
+    c.append(r);box.append(c);
+  });
+}
+renderSync();
 loadScan();loadApks();
 </script></body></html>

@@ -117,6 +117,31 @@ class VaultHandler(BaseHTTPRequestHandler):
             req = urllib.request.Request("http://localhost:8088/api/termux/session", data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 return self.send_json(json.loads(r.read().decode("utf-8")))
+        if self.path == "/api/deploy":
+            proj = body.get("project", "sysner")
+            action = body.get("action", "sync_all")
+            MAP = {
+                "sysner": {"dir": str(HOME / "sysner-workspace/app"), "repo": "wilfredo5555t4/Sysner-Ingeniero-Maestro-de-Compilaci-n", "apk": "Sysner-Ingeniero-Maestro.apk", "vercel": True},
+                "hub":    {"dir": str(HOME / "hub"), "repo": "wilfredo5555t4/Hub-IA-App", "apk": "Hub-IA.apk", "vercel": True},
+                "boveda": {"dir": str(HOME / "boveda-503"), "repo": "wilfredo5555t4/Boveda-503-App", "apk": "Boveda-503.apk", "vercel": True},
+                "elite":  {"dir": str(HOME / "elite-engineering-ai"), "repo": "", "apk": "ELITE-ENGINEERING-AI.apk", "vercel": False},
+            }
+            cfg = MAP.get(proj)
+            if not cfg: return self.send_json({"ok": False, "log": "Proyecto no encontrado"})
+            logs = []
+            def run_cmd(cmd):
+                p = subprocess.run(["bash", "-lc", cmd], cwd=cfg["dir"], capture_output=True, text=True, timeout=180)
+                logs.append(f"$ {cmd}\n{(p.stdout + p.stderr).strip()[-1200:]}")
+                return p.returncode == 0
+            if action in ("git_push", "sync_all") and cfg["repo"]:
+                run_cmd('git add -A && (git commit -m "chore(boveda-503): sync & update build" || true) && git push origin main --no-verify')
+            if action in ("vercel", "sync_all") and cfg["vercel"]:
+                run_cmd("vercel --prod --yes")
+            if action in ("dl_apk", "sync_all") and cfg["repo"]:
+                dl_cmd = f'RUN_ID=$(gh run list -R "{cfg["repo"]}" -L 1 --json databaseId -q ".[0].databaseId") && gh run watch "$RUN_ID" -R "{cfg["repo"]}" && mkdir -p /tmp/apk_sync && gh run download "$RUN_ID" -R "{cfg["repo"]}" -D /tmp/apk_sync && find /tmp/apk_sync -name "*.apk" -exec cp {{}} "{APK_DIR}/{cfg["apk"]}" \; && rm -rf /tmp/apk_sync'
+                if run_cmd(dl_cmd):
+                    subprocess.Popen(["termux-open", f"{APK_DIR}/{cfg['apk']}"])
+            return self.send_json({"ok": True, "log": "\n\n".join(logs) or "Operación completada."})
         return self.send_json({"error": "Ruta no válida"}, 404)
 
 ThreadingHTTPServer(("0.0.0.0", PORT), VaultHandler).serve_forever()
