@@ -16,12 +16,12 @@ jobs:
       - name: Compilar Boveda-503.apk con Acceso Nativo Total
         run: |
           mkdir -p android_app/app/src/main/java/com/boveda503/app android_app/app/src/main/assets/www android_app/app/src/main/res/xml
-          cp index.html android_app/app/src/main/assets/www/index.html
+          cp -r www_original/* android_app/app/src/main/assets/www/
           cp MainActivity.java android_app/app/src/main/java/com/boveda503/app/MainActivity.java
           printf 'rootProject.name = "Boveda503"\ninclude ":app"\n' > android_app/settings.gradle
           printf 'buildscript {\n  repositories { google(); mavenCentral() }\n  dependencies { classpath "com.android.tools.build:gradle:8.5.2" }\n}\nallprojects { repositories { google(); mavenCentral() } }\n' > android_app/build.gradle
           printf 'android.useAndroidX=true\n' > android_app/gradle.properties
-          printf 'plugins { id "com.android.application" }\nandroid {\n  namespace "com.boveda503.app"\n  compileSdk 34\n  defaultConfig { applicationId "com.boveda503.app"; minSdk 24; targetSdk 34; versionCode 5; versionName "5.0" }\n  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }\n}\ndependencies { implementation "androidx.core:core:1.13.1" }\n' > android_app/app/build.gradle
+          printf 'plugins { id "com.android.application" }\nandroid {\n  namespace "com.boveda503.app"\n  compileSdk 34\n  defaultConfig { applicationId "com.boveda503.app"; minSdk 24; targetSdk 34; versionCode 7; versionName "7.0" }\n  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }\n}\ndependencies { implementation "androidx.core:core:1.13.1" }\n' > android_app/app/build.gradle
           python3 - <<'PY'
           ns = "http:" + chr(47)*2 + "schemas" + chr(46) + "android" + chr(46) + "com" + chr(47) + "apk" + chr(47) + "res" + chr(47) + "android"
           open("android_app/app/src/main/res/xml/paths.xml", "w").write(f'<paths xmlns:android="{ns}"><external-path name="ext" path="."/></paths>')
