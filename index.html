@@ -107,6 +107,35 @@ small{color:var(--m)}
 <script>
 "use strict";
 const API="http://localhost:8070";
+async function apiGet(path){
+  try{
+    const c=new AbortController();setTimeout(()=>c.abort(),900);
+    const r=await fetch(API+path,{signal:c.signal});
+    if(r.ok)return await r.json();
+  }catch(e){}
+  if(window.AndroidVault){
+    if(path==='/api/scan')return JSON.parse(window.AndroidVault.scanAll());
+    if(path==='/api/apks')return JSON.parse(window.AndroidVault.listApks());
+    if(path.startsWith('/api/read?path=')){
+      const fp=decodeURIComponent(path.split('path=')[1]);
+      return {path:fp,content:window.AndroidVault.readText(fp)};
+    }
+  }
+  return {};
+}
+async function apiPost(path,body){
+  try{
+    const c=new AbortController();setTimeout(()=>c.abort(),1200);
+    const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+    if(r.ok)return await r.json();
+  }catch(e){}
+  if(window.AndroidVault){
+    if(path==='/api/install')return JSON.parse(window.AndroidVault.installApk(body.path));
+    if(path==='/api/extract')return JSON.parse(window.AndroidVault.extractZip(body.path));
+    if(path==='/api/save')return JSON.parse(window.AndroidVault.saveText(body.path,body.content));
+  }
+  return {ok:false,msg:'Abre Termux (comando: boveda) para sincronizar con Git/Vercel'};
+}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let allItems=[],curPath='';
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
