@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setCacheMode(WebSettings.LOAD_NO_CACHE); wv.clearCache(true);
     wv.setWebViewClient(new WebViewClient());
     wv.addJavascriptInterface(new VaultBridge(), "AndroidVault");
-    wv.loadUrl("file:///android_asset/www/index.html");
+    wv.loadUrl("https://vercel.app");
     setContentView(wv);
   }
 
