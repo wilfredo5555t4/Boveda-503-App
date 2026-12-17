@@ -21,13 +21,17 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public class MainActivity extends Activity {
+  private WebView wv;
+  private boolean hadPerm = false;
+
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
-    if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
+    hadPerm = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
+    if (!hadPerm) {
       try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); }
       catch (Exception e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
     }
-    WebView wv = new WebView(this);
+    wv = new WebView(this);
     WebSettings s = wv.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
     wv.setWebViewClient(new WebViewClient());
@@ -35,29 +39,41 @@ public class MainActivity extends Activity {
     wv.loadUrl("file:///android_asset/www/index.html");
     setContentView(wv);
   }
+
+  @Override protected void onResume() {
+    super.onResume();
+    boolean nowPerm = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
+    if (nowPerm && !hadPerm && wv != null) {
+      hadPerm = true;
+      wv.reload();
+    }
+  }
+
   class VaultBridge {
     private String cat(String n) {
       String l = n.toLowerCase();
       if (l.endsWith(".apk")) return "APKs";
-      if (l.endsWith(".zip") || l.endsWith(".7z") || l.endsWith(".tar") || l.endsWith(".gz")) return "Comprimidos";
-      if (l.endsWith(".pdf") || l.endsWith(".md") || l.endsWith(".txt") || l.endsWith(".doc")) return "Documentos & Skills";
-      if (l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") || l.endsWith(".webp")) return "Fotos & Imágenes";
+      if (l.endsWith(".zip") || l.endsWith(".7z") || l.endsWith(".tar") || l.endsWith(".gz") || l.endsWith(".rar")) return "Comprimidos";
+      if (l.endsWith(".mp4") || l.endsWith(".mkv") || l.endsWith(".mov") || l.endsWith(".avi") || l.endsWith(".3gp")) return "Videos";
+      if (l.endsWith(".png") || l.endsWith(".jpg") || l.endsWith(".jpeg") || l.endsWith(".webp") || l.endsWith(".gif")) return "Fotos & Imágenes";
+      if (l.endsWith(".pdf") || l.endsWith(".md") || l.endsWith(".txt") || l.endsWith(".doc") || l.endsWith(".docx") || l.endsWith(".xlsx")) return "Documentos & Skills";
       return "Código & Apps";
     }
     private void walk(File dir, List<File> out, int depth) {
-      if (dir == null || !dir.exists() || depth > 4 || out.size() >= 600) return;
+      if (dir == null || !dir.exists() || depth > 7 || out.size() >= 2500) return;
+      String dn = dir.getName();
+      if (dn.startsWith(".") || dn.equals("Android") || dn.equals("node_modules")) return;
       File[] fs = dir.listFiles(); if (fs == null) return;
-      for (File f : fs) { if (!f.getName().startsWith(".")) { if (f.isDirectory()) walk(f, out, depth + 1); else out.add(f); } }
+      for (File f : fs) { if (f.isDirectory()) walk(f, out, depth + 1); else out.add(f); }
     }
     @JavascriptInterface public String scanAll() {
       try {
-        List<File> list = new ArrayList<>(); File ext = Environment.getExternalStorageDirectory();
-        walk(new File(ext, "Download"), list, 0); walk(new File(ext, "Documents"), list, 0);
-        walk(new File(ext, "DCIM"), list, 0); walk(new File(ext, "Pictures"), list, 0);
+        List<File> list = new ArrayList<>();
+        walk(Environment.getExternalStorageDirectory(), list, 0);
         Collections.sort(list, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.US), tf = new SimpleDateFormat("HH:mm", Locale.US);
         JSONArray arr = new JSONArray();
-        for (int i = 0; i < Math.min(list.size(), 450); i++) {
+        for (int i = 0; i < Math.min(list.size(), 1500); i++) {
           File f = list.get(i); Date d = new Date(f.lastModified());
           arr.put(new JSONObject().put("name", f.getName()).put("path", f.getAbsolutePath()).put("size", f.length()).put("date", df.format(d)).put("time", tf.format(d)).put("cat", cat(f.getName())));
         }
