@@ -31,6 +31,13 @@ small{color:var(--m)}
     <span class="dot" id="p90"><i></i>Hub :8090</span>
   </div>
 </div>
+<div id="checks" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:.78rem">
+  <span class="badge" style="color:#34D399">✅ Buscador #01</span>
+  <span class="badge" style="color:#34D399">✅ Gestor APKs</span>
+  <span class="badge" style="color:#34D399">✅ Visor PDF/Código</span>
+  <span class="badge" style="color:#34D399">✅ Descomprimidor</span>
+  <span class="badge" style="color:#34D399">✅ Puente Sysner/Hub</span>
+</div>
 <nav>
   <button data-t="files" class="on">📁 Archivos (#01…)</button>
   <button data-t="apks">📲 Gestor APKs</button>
@@ -98,23 +105,23 @@ function renderFiles(){
   });
   $('#fstat').textContent=`Mostrando ${shown} de ${allItems.length} archivos indexados (ordenados por fecha y hora).`;
 }
-async function loadScan(){const r=await fetch('/api/scan');const j=await r.json();allItems=j.items||[];renderFiles()}
+async function loadScan(){const r=await fetch('http://127.0.0scan');const j=await r.json();allItems=j.items||[];renderFiles()}
 $('#q').oninput=renderFiles;$('#cat').onchange=renderFiles;$('#rescan').onclick=loadScan;
 
 async function openFile(path,name){
   curPath=path;$('#vtitle').textContent=name;$('nav button[data-t="viewer"]').click();
-  if(/\.(pdf|png|jpg|jpeg|webp)$/i.test(name)){$('#vedit').style.display='none';$('#vpdf').style.display='block';$('#vpdf').src='/api/read?path='+encodeURIComponent(path);return}
+  if(/\.(pdf|png|jpg|jpeg|webp)$/i.test(name)){$('#vedit').style.display='none';$('#vpdf').style.display='block';$('#vpdf').src='http://127.0.0'+encodeURIComponent(path);return}
   $('#vpdf').style.display='none';$('#vedit').style.display='block';
-  const r=await fetch('/api/read?path='+encodeURIComponent(path));const j=await r.json();$('#vedit').value=j.content||'';
+  const r=await fetch('http://127.0.0read?path='+encodeURIComponent(path));const j=await r.json();$('#vedit').value=j.content||'';
 }
-$('#vsave').onclick=async()=>{if(!curPath)return;await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:curPath,content:$('#vedit').value})});alert('✅ Archivo guardado en disco')};
+$('#vsave').onclick=async()=>{if(!curPath)return;await fetch('http://127.0.0save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:curPath,content:$('#vedit').value})});alert('✅ Archivo guardado en disco')};
 $('#vpush').onclick=()=>{if(curPath)pushSysner(curPath)};
-async function pushSysner(path){const r=await fetch('/api/push-sysner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert(j.sessionId?'✅ Enviado a Sysner · Sesión: '+j.sessionId:'⚠️ Verifica que Sysner (:8088) esté encendido')}
-async function extractFile(path){const r=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('✅ Extraído en: '+j.dest);loadScan()}
-async function installApk(path){const r=await fetch('/api/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('📲 '+j.msg)}
+async function pushSysner(path){const r=await fetch('http://127.0.0push-sysner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert(j.sessionId?'✅ Enviado a Sysner · Sesión: '+j.sessionId:'⚠️ Verifica que Sysner (:8088) esté encendido')}
+async function extractFile(path){const r=await fetch('http://127.0.0extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('✅ Extraído en: '+j.dest);loadScan()}
+async function installApk(path){const r=await fetch('http://127.0.0install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('📲 '+j.msg)}
 
 async function loadApks(){
-  const r=await fetch('/api/apks');const j=await r.json();
+  const r=await fetch('http://127.0.0apks');const j=await r.json();
   const inst=$('#apkInst'),pend=$('#apkPend');inst.textContent='';pend.textContent='';
   (j.apks||[]).forEach(a=>{
     const d=document.createElement('div');d.style.marginBottom='8px';

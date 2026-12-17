@@ -45,7 +45,7 @@ def scan_vault():
 def get_apks_status():
     installed_raw = ""
     try:
-        installed_raw = subprocess.check_output(["pm", "list", "packages"], text=True, timeout=5)
+        installed_raw = subprocess.check_output(["sh", "-c", "pm list packages 2>/dev/null || cmd package list packages 2>/dev/null"], text=True, timeout=5)
     except Exception:
         pass
     installed_pkgs = [line.replace("package:", "").strip() for line in installed_raw.splitlines() if line.startswith("package:")]
