@@ -133,7 +133,20 @@ class VaultHandler(BaseHTTPRequestHandler):
                 p = subprocess.run(["bash", "-lc", cmd], cwd=cfg["dir"], capture_output=True, text=True, timeout=180)
                 logs.append(f"$ {cmd}\n{(p.stdout + p.stderr).strip()[-1200:]}")
                 return p.returncode == 0
-            if action in ("git_push", "sync_all") and cfg["repo"]:
+            if action == "sync_all" and cfg["repo"]:
+                cmd = (
+                    'git add -A && (git commit -m "chore(auto-sync): full update APK + Cloud" || true) && '
+                    'git push origin main --no-verify && sleep 6 && '
+                    f'RUN_ID=$(gh run list -R "{cfg["repo"]}" -L 1 --json databaseId -q ".[0].databaseId") && '
+                    f'gh run watch "$RUN_ID" -R "{cfg["repo"]}" && '
+                    f'mkdir -p /tmp/apk_sync && gh run download "$RUN_ID" -R "{cfg["repo"]}" -D /tmp/apk_sync && '
+                    f'find /tmp/apk_sync -name "*.apk" -exec cp {{}} "{APK_DIR}/{cfg["apk"]}" \; && rm -rf /tmp/apk_sync'
+                    + (' && vercel --prod --yes' if cfg["vercel"] else '')
+                )
+                if run_cmd(cmd):
+                    subprocess.Popen(["termux-open", f"{APK_DIR}/{cfg['apk']}"])
+                return self.send_json({"ok": True, "log": "\n\n".join(logs) or "Actualización completa."})
+            if action == "git_push" and cfg["repo"]:
                 run_cmd('git add -A && (git commit -m "chore(boveda-503): sync & update build" || true) && git push origin main --no-verify')
             if action in ("vercel", "sync_all") and cfg["vercel"]:
                 run_cmd("vercel --prod --yes")

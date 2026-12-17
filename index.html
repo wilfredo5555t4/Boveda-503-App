@@ -82,6 +82,15 @@ small{color:var(--m)}
   <div class="card">
     <h4 style="color:var(--a);margin:0 0 6px">🚀 Sincronización Total: Git + APK Android + Nube Vercel</h4>
     <small>Actualiza y coordina cada proyecto entre tu teléfono, GitHub Actions y Vercel en un solo toque.</small>
+    <div class="row" style="margin-top:8px;margin-bottom:8px">
+      <select id="autoProjSel">
+        <option value="sysner">Sysner — Ingeniero Maestro v3</option>
+        <option value="hub">Hub IA · Cerebro Central</option>
+        <option value="boveda">Bóveda & Gestor Maestro 503</option>
+        <option value="elite">Sebastián / Elite Engineering AI</option>
+      </select>
+      <button class="go" id="btnAutoAll">⚡ ACTUALIZAR TODO AUTOMÁTICO</button>
+    </div>
     <div id="projCards" style="margin-top:8px"></div>
   </div>
   <pre id="syncLog" style="flex:1;min-height:140px;background:var(--p);border:1px solid var(--l);border-radius:8px;padding:10px;color:#34D399;white-space:pre-wrap;overflow:auto;margin:0;font-size:.8rem">Listo para sincronizar proyectos…</pre>
