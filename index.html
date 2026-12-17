@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080F1E"><title>Bóveda & Gestor Maestro 503</title>
+<style>
+:root{--bg:#080F1E;--p:#111B30;--l:#223354;--fg:#E8ECF6;--m:#8C97B3;--a:#F2B84B;--ok:#34D399;--err:#F87171;--sky:#38BDF8}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 "Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:960px;margin:auto;padding:8px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding-bottom:6px}
+.pilots{display:flex;gap:6px;font-size:.78rem}
+.dot{display:inline-flex;align-items:center;gap:4px;background:var(--p);border:1px solid var(--l);border-radius:99px;padding:2px 8px}
+.dot i{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block}.dot.on i{background:var(--ok)}.dot.off i{background:var(--err)}
+nav{display:flex;gap:6px;margin-bottom:8px}nav button{flex:1}
+button,input,select,textarea{font:inherit;color:var(--fg);background:var(--p);border:1px solid var(--l);border-radius:8px;padding:8px}
+button{cursor:pointer}button.on,button.go{background:var(--a);color:#080F1E;border-color:var(--a);font-weight:700}
+button.ok{background:var(--ok);color:#080F1E;border-color:var(--ok);font-weight:700}
+button.sky{background:var(--sky);color:#080F1E;border-color:var(--sky);font-weight:700}
+.pane{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:8px}.pane.on{display:flex}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>input,.row>select{flex:1;min-width:140px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px}
+.badge{background:var(--l);color:var(--sky);font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px}
+.mini{padding:4px 8px;font-size:.78rem;margin-top:5px;margin-right:4px}
+small{color:var(--m)}
+</style></head><body>
+<div class="top">
+  <strong style="color:var(--a)">🗄️ Bóveda & Gestor Maestro 503</strong>
+  <div class="pilots">
+    <span class="dot on"><i></i>Bóveda :8070</span>
+    <span class="dot" id="p88"><i></i>Sysner :8088</span>
+    <span class="dot" id="p90"><i></i>Hub :8090</span>
+  </div>
+</div>
+<nav>
+  <button data-t="files" class="on">📁 Archivos (#01…)</button>
+  <button data-t="apks">📲 Gestor APKs</button>
+  <button data-t="viewer">👁️ Visor / Editor</button>
+</nav>
+
+<section id="files" class="pane on">
+  <div class="row">
+    <input id="q" placeholder="Buscar por #01, nombre, fecha (2026-12-17) o extensión…">
+    <select id="cat"><option value="">Todas las categorías</option><option>Código & Apps</option><option>APKs</option><option>Comprimidos</option><option>Documentos & Skills</option><option>Fotos & Imágenes</option></select>
+    <button class="go" id="rescan">🔄 Actualizar</button>
+  </div>
+  <small id="fstat">Indexando almacenamiento…</small>
+  <div id="flist"></div>
+</section>
+
+<section id="apks" class="pane">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <small id="astat">Verificando paquetes Android…</small>
+    <button class="go" id="reapk">🔄 Verificar Instalados</button>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4 style="color:var(--ok);margin:0 0 6px">✅ APKs Ya Instalados</h4><div id="apkInst"></div></div>
+    <div class="card"><h4 style="color:var(--a);margin:0 0 6px">📦 APKs Listos / Pendientes de Instalar</h4><div id="apkPend"></div></div>
+  </div>
+</section>
+
+<section id="viewer" class="pane">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <strong id="vtitle" style="color:var(--sky)">Selecciona un archivo para visualizar o editar</strong>
+    <div>
+      <button class="mini ok" id="vsave">💾 Guardar Cambios</button>
+      <button class="mini sky" id="vpush">🚀 Enviar a Sysner</button>
+    </div>
+  </div>
+  <iframe id="vpdf" style="display:none;flex:1;border:1px solid var(--l);border-radius:8px;background:#fff"></iframe>
+  <textarea id="vedit" style="flex:1;width:100%;font-family:monospace;color:#34D399" placeholder="Aquí se abrirá el código, texto o JSON…"></textarea>
+</section>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let allItems=[],curPath='';
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
+async function ping(){for(const[id,p]of[['#p88',8088],['#p90',8090]]){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);await fetch('http://127.0.0.1:'+p,{mode:'no-cors',signal:c.signal});$(id).className='dot on'}catch(e){$(id).className='dot off'}}}
+ping();setInterval(ping,8000);
+
+function renderFiles(){
+  const q=($('#q').value||'').toLowerCase(),c=$('#cat').value,out=$('#flist');out.textContent='';
+  let shown=0;
+  allItems.forEach((it,i)=>{
+    const num='#'+String(i+1).padStart(2,'0');
+    if(c&&it.cat!==c)return;
+    if(q&&!num.includes(q)&&!it.name.toLowerCase().includes(q)&&!it.date.includes(q)&&!it.path.toLowerCase().includes(q))return;
+    shown++;
+    const d=document.createElement('div');d.className='card';d.style.marginBottom='6px';
+    d.innerHTML=`<div><span class="badge">${num}</span><strong>${it.name}</strong> <small>· ${it.cat} · ${it.date} ${it.time} · ${(it.size/1024).toFixed(1)} KB</small></div><small>${it.path}</small>`;
+    const r=document.createElement('div');
+    const b1=document.createElement('button');b1.className='mini';b1.textContent='👁️ Abrir / Ver';b1.onclick=()=>openFile(it.path,it.name);
+    const b2=document.createElement('button');b2.className='mini';b2.textContent='🚀 Enviar a Sysner';b2.onclick=()=>pushSysner(it.path);
+    r.append(b1,b2);
+    if(it.cat==='Comprimidos'){const b3=document.createElement('button');b3.className='mini sky';b3.textContent='📂 Descomprimir';b3.onclick=()=>extractFile(it.path);r.append(b3)}
+    if(it.cat==='APKs'){const b4=document.createElement('button');b4.className='mini go';b4.textContent='📲 Instalar APK';b4.onclick=()=>installApk(it.path);r.append(b4)}
+    d.append(r);out.append(d);
+  });
+  $('#fstat').textContent=`Mostrando ${shown} de ${allItems.length} archivos indexados (ordenados por fecha y hora).`;
+}
+async function loadScan(){const r=await fetch('/api/scan');const j=await r.json();allItems=j.items||[];renderFiles()}
+$('#q').oninput=renderFiles;$('#cat').onchange=renderFiles;$('#rescan').onclick=loadScan;
+
+async function openFile(path,name){
+  curPath=path;$('#vtitle').textContent=name;$('nav button[data-t="viewer"]').click();
+  if(/\.(pdf|png|jpg|jpeg|webp)$/i.test(name)){$('#vedit').style.display='none';$('#vpdf').style.display='block';$('#vpdf').src='/api/read?path='+encodeURIComponent(path);return}
+  $('#vpdf').style.display='none';$('#vedit').style.display='block';
+  const r=await fetch('/api/read?path='+encodeURIComponent(path));const j=await r.json();$('#vedit').value=j.content||'';
+}
+$('#vsave').onclick=async()=>{if(!curPath)return;await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:curPath,content:$('#vedit').value})});alert('✅ Archivo guardado en disco')};
+$('#vpush').onclick=()=>{if(curPath)pushSysner(curPath)};
+async function pushSysner(path){const r=await fetch('/api/push-sysner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert(j.sessionId?'✅ Enviado a Sysner · Sesión: '+j.sessionId:'⚠️ Verifica que Sysner (:8088) esté encendido')}
+async function extractFile(path){const r=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('✅ Extraído en: '+j.dest);loadScan()}
+async function installApk(path){const r=await fetch('/api/install',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});const j=await r.json();alert('📲 '+j.msg)}
+
+async function loadApks(){
+  const r=await fetch('/api/apks');const j=await r.json();
+  const inst=$('#apkInst'),pend=$('#apkPend');inst.textContent='';pend.textContent='';
+  (j.apks||[]).forEach(a=>{
+    const d=document.createElement('div');d.style.marginBottom='8px';
+    d.innerHTML=`<strong>${a.name}</strong> <small>(${(a.size/1024).toFixed(0)} KB)</small>${a.package?'<br><small>Paquete: '+a.package+'</small>':''}`;
+    const b=document.createElement('button');b.className=a.installed?'mini ok':'mini go';b.textContent=a.installed?'🔄 Reinstalar / Actualizar':'📲 Instalar Ahora';
+    b.onclick=()=>installApk(a.path);d.append(document.createElement('br'),b);
+    (a.installed?inst:pend).append(d);
+  });
+  $('#astat').textContent=`${(j.apks||[]).length} APKs encontrados en /sdcard/Download/APKs_Listos_Para_Instalar/`;
+}
+$('#reapk').onclick=loadApks;
+loadScan();loadApks();
+</script></body></html>
