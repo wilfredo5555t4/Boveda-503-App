@@ -15,38 +15,96 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar Boveda-503.apk con Acceso Nativo Total
         run: |
+          set -euo pipefail
           mkdir -p android_app/app/src/main/java/com/boveda503/app android_app/app/src/main/assets/www android_app/app/src/main/res/xml
-          cp -r www_original/* android_app/app/src/main/assets/www/
+          cp -r www_original/. android_app/app/src/main/assets/www/
+          rm -f android_app/app/src/main/assets/www/*.bak.*
           cp MainActivity.java android_app/app/src/main/java/com/boveda503/app/MainActivity.java
           printf 'rootProject.name = "Boveda503"\ninclude ":app"\n' > android_app/settings.gradle
           printf 'buildscript {\n  repositories { google(); mavenCentral() }\n  dependencies { classpath "com.android.tools.build:gradle:8.5.2" }\n}\nallprojects { repositories { google(); mavenCentral() } }\n' > android_app/build.gradle
           printf 'android.useAndroidX=true\n' > android_app/gradle.properties
-          printf 'plugins { id "com.android.application" }\nandroid {\n  namespace "com.boveda503.app"\n  compileSdk 34\n  defaultConfig { applicationId "com.boveda503.app"; minSdk 24; targetSdk 34; versionCode 7; versionName "7.0" }\n  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }\n}\ndependencies { implementation "androidx.core:core:1.13.1" }\n' > android_app/app/build.gradle
-          python3 - <<'PY'
-          ns = "http:" + chr(47)*2 + "schemas" + chr(46) + "android" + chr(46) + "com" + chr(47) + "apk" + chr(47) + "res" + chr(47) + "android"
-          open("android_app/app/src/main/res/xml/paths.xml", "w").write(f'<paths xmlns:android="{ns}"><external-path name="ext" path="."/></paths>')
-          open("android_app/app/src/main/AndroidManifest.xml", "w").write(f'<manifest xmlns:android="{ns}">
-  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-  <queries>
-    <intent>
-      <action android:name="android.intent.action.MAIN"/>
-      <category android:name="android.intent.category.LAUNCHER"/>
-    </intent>
-  </queries>
-  <application android:label="Boveda 503" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"><provider android:name="androidx.core.content.FileProvider" android:authorities="com.boveda503.app.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider><activity android:name="com.boveda503.app.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
-          PY
-          cd android_app && gradle assembleRelease --no-daemon || gradle assembleDebug --no-daemon
-          mkdir -p /tmp/bov_out
-          RAW=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
-          mkdir -p /tmp/signing
+          KEYSTORE="$RUNNER_TEMP/boveda503.jks"
           if [ -f .signing/boveda503.jks.b64 ]; then
-            base64 -d .signing/boveda503.jks.b64 > /tmp/signing/bov503.jks
-            echo "🔐 Keystore persistente cargado"
+            base64 -d .signing/boveda503.jks.b64 > "$KEYSTORE"
           else
-            keytool -genkeypair -v -keystore /tmp/signing/bov503.jks -alias bov503 -keyalg RSA -keysize 2048 -validity 10000 -storepass bov503 -keypass bov503 -dname "CN=Wilfredo,O=Boveda503,L=Zaragoza,C=SV"
+            keytool -genkeypair -v -keystore "$KEYSTORE" -alias bov503 -keyalg RSA -keysize 2048 -validity 10000 -storepass bov503 -keypass bov503 -dname "CN=Wilfredo,O=Boveda503,L=Zaragoza,C=SV"
           fi
+          export KEYSTORE_PATH="$KEYSTORE"
+          python3 - <<'PYBUILD'
+          import os
+          ns = "http://schemas.android.com/apk/res/android"
+          paths = f'<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="{ns}">\n    <external-path name="ext" path="." />\n    <files-path name="files" path="." />\n    <cache-path name="cache" path="." />\n</paths>\n'
+          open("android_app/app/src/main/res/xml/paths.xml", "w").write(paths)
+          manifest = f'''<manifest xmlns:android="{ns}">
+            <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+            <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+            <queries>
+              <intent>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+              </intent>
+            </queries>
+            <application android:label="Boveda 503" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true">
+              <provider android:name="androidx.core.content.FileProvider" android:authorities="com.boveda503.app.provider" android:exported="false" android:grantUriPermissions="true">
+                <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
+              </provider>
+              <activity android:name="com.boveda503.app.MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          '''
+          open("android_app/app/src/main/AndroidManifest.xml", "w").write(manifest)
+          keystore = os.environ["KEYSTORE_PATH"].replace("\\", "\\\\")
+          gradle = f'''plugins {{ id "com.android.application" }}
+          android {{
+            namespace "com.boveda503.app"
+            compileSdk 34
+            defaultConfig {{
+              applicationId "com.boveda503.app"
+              minSdk 24
+              targetSdk 34
+              versionCode 8
+              versionName "7.1"
+            }}
+            signingConfigs {{
+              release {{
+                storeFile file("{keystore}")
+                storePassword "bov503"
+                keyAlias "bov503"
+                keyPassword "bov503"
+              }}
+            }}
+            buildTypes {{
+              release {{
+                signingConfig signingConfigs.release
+                minifyEnabled false
+              }}
+            }}
+            compileOptions {{
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }}
+          }}
+          dependencies {{ implementation "androidx.core:core:1.13.1" }}
+          '''
+          open("android_app/app/build.gradle", "w").write(gradle)
+          PYBUILD
+          cd android_app
+          gradle assembleRelease --no-daemon
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          mkdir -p /tmp/bov_out
+          cp "$APK" /tmp/bov_out/Boveda-503.apk
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$SIGNER" sign --ks /tmp/signing/bov503.jks --ks-pass pass:bov503 --key-pass pass:bov503 --out /tmp/bov_out/Boveda-503.apk "$RAW"
+          "$SIGNER" verify --verbose /tmp/bov_out/Boveda-503.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Boveda-503-APK
