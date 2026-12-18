@@ -38,6 +38,8 @@ jobs:
           manifest = f'''<manifest xmlns:android="{ns}">
             <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
             <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
@@ -71,8 +73,8 @@ jobs:
               applicationId "com.boveda503.app"
               minSdk 24
               targetSdk 34
-              versionCode 8
-              versionName "7.1"
+              versionCode 9
+              versionName "8.0"
             }}
             signingConfigs {{
               release {{

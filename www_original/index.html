@@ -1,216 +1,54 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080F1E"><title>Bóveda & Gestor Maestro 503</title>
-<style>
-:root{--bg:#080F1E;--p:#111B30;--l:#223354;--fg:#E8ECF6;--m:#8C97B3;--a:#F2B84B;--ok:#34D399;--err:#F87171;--sky:#38BDF8}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--fg);font:14px/1.4 "Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:960px;margin:auto;padding:8px}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding-bottom:6px}
-.pilots{display:flex;gap:5px;font-size:.75rem;flex-wrap:wrap}
-.dot{display:inline-flex;align-items:center;gap:4px;background:var(--p);border:1px solid var(--l);border-radius:99px;padding:2px 8px}
-.dot i{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block}.dot.on i{background:var(--ok)}.dot.off i{background:var(--err)}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}nav button{padding:7px 4px;font-size:.8rem}
-button,input,select,textarea{font:inherit;color:var(--fg);background:var(--p);border:1px solid var(--l);border-radius:8px;padding:8px}
-button{cursor:pointer}button.on,button.go{background:var(--a);color:#080F1E;border-color:var(--a);font-weight:700}
-button.ok{background:var(--ok);color:#080F1E;border-color:var(--ok);font-weight:700}
-button.sky{background:var(--sky);color:#080F1E;border-color:var(--sky);font-weight:700}
-.pane{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:8px}.pane.on{display:flex}
-.row{display:flex;gap:6px;flex-wrap:wrap}.row>input,.row>select{flex:1;min-width:130px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px}
-.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:9px}
-.badge{background:var(--l);color:var(--sky);font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px}
-.mini{padding:4px 8px;font-size:.76rem;margin-top:5px;margin-right:4px}
-small{color:var(--m)}
-</style></head><body>
-
-<div class="top">
-  <strong style="color:var(--a)">🗄️ Bóveda & Gestor Maestro 503</strong>
-  <div class="pilots">
-    <span class="dot on" id="pNat"><i></i>Nativo Android</span>
-    <span class="dot" id="p70"><i></i>Bóveda :8070</span>
-    <span class="dot" id="p88"><i></i>Sysner :8088</span>
-    <span class="dot" id="p90"><i></i>Hub :8090</span>
-  </div>
-</div>
-
-<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;font-size:.74rem">
-  <span class="badge" style="color:#34D399">✅ Buscador #01</span>
-  <span class="badge" style="color:#34D399">✅ Fotos/Videos/PDF</span>
-  <span class="badge" style="color:#34D399">✅ Gestor 13 APKs</span>
-  <span class="badge" style="color:#34D399">✅ Descomprimidor</span>
-  <span class="badge" style="color:#34D399">✅ Auto-Sync Git/Vercel</span>
-</div>
-
-<nav>
-  <button data-t="files" class="on">📁 Archivos</button>
-  <button data-t="apks">📲 APKs (13)</button>
-  <button data-t="viewer">👁️ Visor</button>
-  <button data-t="sync">🚀 Nube/Git</button>
-</nav>
-
-<section id="files" class="pane on">
-  <div class="row">
-    <input id="q" placeholder="Buscar #01, nombre, fecha (2026-12-17)…">
-    <select id="cat"><option value="">Todas las categorías</option><option>Fotos & Imágenes</option><option>Videos</option><option>Documentos & Skills</option><option>APKs</option><option>Comprimidos</option><option>Código & Apps</option></select>
-    <button class="go" id="rescan">🔄 Actualizar</button>
-  </div>
-  <div class="row" style="align-items:center;justify-content:space-between">
-    <small id="fstat">Cargando almacenamiento…</small>
-    <button class="mini go" id="permBtn" style="display:none" onclick="window.AndroidVault&&window.AndroidVault.askPerm()">🔓 Activar Acceso Total a Archivos</button>
-  </div>
-  <div id="flist"></div>
-</section>
-
-<section id="apks" class="pane">
-  <div class="row" style="justify-content:space-between;align-items:center">
-    <small id="astat">Verificando paquetes…</small>
-    <button class="go" id="reapk">🔄 Actualizar Lista</button>
-  </div>
-  <div class="grid2">
-    <div class="card"><h4 style="color:var(--ok);margin:0 0 6px">✅ APKs Ya Instalados</h4><div id="apkInst"></div></div>
-    <div class="card"><h4 style="color:var(--a);margin:0 0 6px">📦 APKs Listos / Pendientes</h4><div id="apkPend"></div></div>
-  </div>
-</section>
-
-<section id="viewer" class="pane">
-  <div class="row" style="justify-content:space-between;align-items:center">
-    <strong id="vtitle" style="color:var(--sky)">Selecciona un archivo</strong>
-    <div><button class="mini ok" id="vsave">💾 Guardar</button><button class="mini sky" id="vpush">🚀 Sysner</button></div>
-  </div>
-  <textarea id="vedit" style="flex:1;width:100%;font-family:monospace;color:#34D399" placeholder="Contenido del archivo…"></textarea>
-</section>
-
-<section id="sync" class="pane">
-  <div class="card">
-    <h4 style="color:var(--a);margin:0 0 6px">⚡ Sincronización Total: Git + APK + Nube Vercel</h4>
-    <div class="row">
-      <select id="autoProjSel">
-        <option value="sysner">#01 Sysner — Ingeniero Maestro v3</option>
-        <option value="hub">#02 Hub IA · Cerebro Central</option>
-        <option value="boveda">#03 Bóveda & Gestor Maestro 503</option>
-        <option value="elite">#04 Sebastián / Elite Engineering AI</option>
-        <option value="pulso_nat">#05 Biosensor Pulso Nativo (29 MB)</option>
-        <option value="pulso_pro">#06 Biosensor Pulso Pro</option>
-        <option value="ollama">#07 Ollama Pocket</option>
-        <option value="imperial">#08 Imperial Browser Pro</option>
-        <option value="codescope">#09 CodeScope Chaquopy</option>
-        <option value="codenat">#10 CodeScope Native</option>
-        <option value="corrector">#11 Code Corrector AI</option>
-        <option value="creador">#12 Creador Aplicaciones Premium</option>
-        <option value="detector">#13 Detector IR de Código</option>
-      </select>
-      <button class="go" id="btnAutoAll">⚡ ACTUALIZAR TODO AUTOMÁTICO</button>
-    </div>
-  </div>
-  <pre id="syncLog" style="flex:1;min-height:140px;background:var(--p);border:1px solid var(--l);border-radius:8px;padding:10px;color:#34D399;white-space:pre-wrap;overflow:auto;margin:0;font-size:.8rem">Listo para sincronizar (requiere servidor Termux :8070 encendido con comando: boveda).</pre>
-</section>
+<html lang="es" class="dark">
+  <head>
 <script>
-"use strict";
-const API="http://localhost:8070";
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let allItems=[],curPath='';
-
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
-
-async function ping(){
-  $('#pNat').className=window.AndroidVault?'dot on':'dot off';
-  for(const[id,p]of[['#p70',8070],['#p88',8088],['#p90',8090]]){
-    try{const c=new AbortController();setTimeout(()=>c.abort(),1000);await fetch('http://localhost:'+p,{mode:'no-cors',signal:c.signal});$(id).className='dot on'}catch(e){$(id).className='dot off'}
-  }
-}
-ping();setInterval(ping,8000);
-
-async function apiGet(path){
-  if(window.AndroidVault){
-    try{
-      if(path==='/api/scan')return JSON.parse(window.AndroidVault.scanAll());
-      if(path==='/api/apks')return JSON.parse(window.AndroidVault.listApks());
-      if(path.startsWith('/api/read?path=')){const fp=decodeURIComponent(path.split('path=')[1]);return{path:fp,content:window.AndroidVault.readText(fp)}}
-    }catch(e){}
-  }
-  try{const c=new AbortController();setTimeout(()=>c.abort(),1200);const r=await fetch(API+path,{signal:c.signal});if(r.ok)return await r.json()}catch(e){}
-  return {};
-}
-
-async function apiPost(path,body){
-  if(window.AndroidVault){
-    try{
-      if(path==='/api/install')return JSON.parse(window.AndroidVault.installApk(body.path));
-      if(path==='/api/extract')return JSON.parse(window.AndroidVault.extractZip(body.path));
-      if(path==='/api/save')return JSON.parse(window.AndroidVault.saveText(body.path,body.content));
-    }catch(e){}
-  }
-  try{const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return{ok:false,msg:'Abre Termux y escribe: boveda'}}
-}
-
-function renderFiles(){
-  const q=($('#q').value||'').toLowerCase(),c=$('#cat').value,out=$('#flist');out.textContent='';
-  let shown=0;
-  for(let i=0;i<allItems.length;i++){
-    const it=allItems[i],num='#'+String(i+1).padStart(2,'0');
-    if(c&&it.cat!==c)continue;
-    if(q&&!num.includes(q)&&!it.name.toLowerCase().includes(q)&&!it.date.includes(q)&&!it.path.toLowerCase().includes(q))continue;
-    shown++;if(shown>200)break;
-    const d=document.createElement('div');d.className='card';d.style.marginBottom='6px';
-    d.innerHTML=`<div><span class="badge">${num}</span><strong>${it.name}</strong> <small>· ${it.cat} · ${it.date} ${it.time} · ${(it.size/1024).toFixed(1)} KB</small></div><small>${it.path}</small>`;
-    const r=document.createElement('div');
-    const b1=document.createElement('button');b1.className='mini';b1.textContent='👁️ Abrir / Ver';b1.onclick=()=>openFile(it.path,it.name);
-    r.append(b1);
-    if(it.cat==='Comprimidos'){const b3=document.createElement('button');b3.className='mini sky';b3.textContent='📂 Descomprimir';b3.onclick=async()=>{const j=await apiPost('/api/extract',{path:it.path});alert(j.dest||'Extraído');loadScan()};r.append(b3)}
-    if(it.cat==='APKs'){const b4=document.createElement('button');b4.className='mini go';b4.textContent='📲 Instalar APK';b4.onclick=async()=>{const j=await apiPost('/api/install',{path:it.path});alert(j.msg||'Instalando…')};r.append(b4)}
-    d.append(r);out.append(d);
-  }
-  $('#fstat').textContent=`Mostrando ${shown} de ${allItems.length} archivos del teléfono (Fotos, Videos, PDFs, Descargas y Apps).`;
-}
-
-window.loadScan=function(){
-  $('#fstat').textContent='Escaneando almacenamiento…';
-  setTimeout(async()=>{
-    const j=await apiGet('/api/scan');
-    allItems=j.items||[];
-    if(window.AndroidVault&&!window.AndroidVault.hasPerm()){
-      $('#permBtn').style.display='inline-block';
-      $('#fstat').textContent='⚠️ Toca el botón dorado para permitir acceso a tus fotos, videos y carpetas.';
-    }else{
-      $('#permBtn').style.display='none';
+(function(){
+  const CLOUD = "https://vercel.app";
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init) {
+    if (typeof input === "string" && input.startsWith("/api/")) {
+      return origFetch(CLOUD + input, init);
     }
-    renderFiles();
-  },80);
-};
-$('#q').oninput=renderFiles;$('#cat').onchange=renderFiles;$('#rescan').onclick=window.loadScan;
-
-async function openFile(path,name){
-  if(window.AndroidVault&&/\.(pdf|png|jpg|jpeg|webp|gif|heic|mp4|mkv|mov|avi|3gp|webm|mp3|wav|doc|docx|xlsx)$/i.test(name)){
-    window.AndroidVault.openNative(path);return;
-  }
-  curPath=path;$('#vtitle').textContent=name;$('nav button[data-t="viewer"]').click();
-  const j=await apiGet('/api/read?path='+encodeURIComponent(path));$('#vedit').value=j.content||'';
-}
-$('#vsave').onclick=async()=>{if(!curPath)return;await apiPost('/api/save',{path:curPath,content:$('#vedit').value});alert('✅ Guardado')};
-$('#vpush').onclick=async()=>{if(!curPath)return;const j=await apiPost('/api/push-sysner',{path:curPath});alert(j.sessionId?'✅ Enviado a Sysner':'⚠️ Enciende Sysner (:8088)')};
-
-window.loadApks=async function(){
-  const j=await apiGet('/api/apks');
-  const inst=$('#apkInst'),pend=$('#apkPend');inst.textContent='';pend.textContent='';
-  (j.apks||[]).forEach(a=>{
-    const d=document.createElement('div');d.style.marginBottom='8px';
-    d.innerHTML=`<strong>${a.name}</strong> <small>(${(a.size/1024).toFixed(0)} KB)</small>${a.package?'<br><small>'+a.package+'</small>':''}`;
-    const b=document.createElement('button');b.className=a.installed?'mini ok':'mini go';b.textContent=a.installed?'🔄 Actualizar':'📲 Instalar Ahora';
-    b.onclick=async()=>{const res=await apiPost('/api/install',{path:a.path});alert(res.msg||'Abriendo instalador…')};
-    d.append(document.createElement('br'),b);
-    (a.installed?inst:pend).append(d);
-  });
-  $('#astat').textContent=`${(j.apks||[]).length} APKs detectados en /sdcard/Download/APKs_Listos_Para_Instalar/`;
-};
-$('#reapk').onclick=window.loadApks;
-
-$('#btnAutoAll').onclick=async()=>{
-  const pid=$('#autoProjSel').value,log=$('#syncLog');
-  log.textContent='⏳ Ejecutando flujo completo (Git Push -> Compilar APK -> Descargar -> Vercel -> Instalar)…';
-  const j=await apiPost('/api/deploy',{project:pid,action:'sync_all'});
-  log.textContent=j.log||j.msg||'Completado.';window.loadApks();
-};
-
-window.loadScan();window.loadApks();
-</script></body></html>
+    if (input instanceof Request && input.url.includes("/api/")) {
+      const path = input.url.substring(input.url.indexOf("/api/"));
+      return origFetch(new Request(CLOUD + path, input), init);
+    }
+    return origFetch(input, init);
+  };
+})();
+</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bóveda Imperial — Central Cloud Workspace & App Forge</title>
+    <meta
+      name="description"
+      content="Central cloud workspace for capturing skills, unifying existing software modules, synthesizing full-stack apps with an integrated studio, 3D Blender preview, and multi-agent Master Mode."
+    />
+    <meta property="og:title" content="Bóveda Imperial — Central Cloud Workspace & App Forge" />
+    <meta
+      property="og:description"
+      content="Capture files and repositories with AI vision, unify existing software architecture, and generate deployable full-stack and Android applications."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Bóveda IA" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-CRdV7ZFw.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CDdFahqG.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body class="bg-[#F8FAFC] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-500/20 selection:text-blue-600 dark:selection:text-blue-300">
+    <div id="root"></div>
+  </body>
+</html>
