@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     if (!hadPerm) requestStoragePerm();
     wv = new WebView(this);
     WebSettings s = wv.getSettings();
-    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setCacheMode(WebSettings.LOAD_NO_CACHE); wv.clearCache(true);
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setAllowFileAccessFromFileURLs(true); s.setAllowUniversalAccessFromFileURLs(true); s.setMediaPlaybackRequiresUserGesture(false); s.setCacheMode(WebSettings.LOAD_NO_CACHE); wv.clearCache(true);
     wv.setWebViewClient(new WebViewClient());
     wv.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
