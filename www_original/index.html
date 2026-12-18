@@ -3,7 +3,7 @@
   <head>
 <script>
 (function(){
-  const CLOUD = "https://vercel.app";
+  const CLOUD = "https://sebastian-boveda-15-agentes.vercel.app";
   const origFetch = window.fetch.bind(window);
   window.fetch = function(input, init) {
     if (typeof input === "string" && input.startsWith("/api/")) {
