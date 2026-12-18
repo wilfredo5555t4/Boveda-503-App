@@ -25,14 +25,28 @@ jobs:
           python3 - <<'PY'
           ns = "http:" + chr(47)*2 + "schemas" + chr(46) + "android" + chr(46) + "com" + chr(47) + "apk" + chr(47) + "res" + chr(47) + "android"
           open("android_app/app/src/main/res/xml/paths.xml", "w").write(f'<paths xmlns:android="{ns}"><external-path name="ext" path="."/></paths>')
-          open("android_app/app/src/main/AndroidManifest.xml", "w").write(f'<manifest xmlns:android="{ns}"><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/><application android:label="Boveda 503" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"><provider android:name="androidx.core.content.FileProvider" android:authorities="com.boveda503.app.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider><activity android:name="com.boveda503.app.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+          open("android_app/app/src/main/AndroidManifest.xml", "w").write(f'<manifest xmlns:android="{ns}">
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/><uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN"/>
+      <category android:name="android.intent.category.LAUNCHER"/>
+    </intent>
+  </queries>
+  <application android:label="Boveda 503" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"><provider android:name="androidx.core.content.FileProvider" android:authorities="com.boveda503.app.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/></provider><activity android:name="com.boveda503.app.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
           PY
           cd android_app && gradle assembleRelease --no-daemon || gradle assembleDebug --no-daemon
           mkdir -p /tmp/bov_out
           RAW=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
-          keytool -genkeypair -v -keystore /tmp/bov503.jks -alias bov503 -keyalg RSA -keysize 2048 -validity 10000 -storepass bov503 -keypass bov503 -dname "CN=Wilfredo,O=Boveda503,L=Zaragoza,C=SV"
+          mkdir -p /tmp/signing
+          if [ -f .signing/boveda503.jks.b64 ]; then
+            base64 -d .signing/boveda503.jks.b64 > /tmp/signing/bov503.jks
+            echo "🔐 Keystore persistente cargado"
+          else
+            keytool -genkeypair -v -keystore /tmp/signing/bov503.jks -alias bov503 -keyalg RSA -keysize 2048 -validity 10000 -storepass bov503 -keypass bov503 -dname "CN=Wilfredo,O=Boveda503,L=Zaragoza,C=SV"
+          fi
           SIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$SIGNER" sign --ks /tmp/bov503.jks --ks-pass pass:bov503 --key-pass pass:bov503 --out /tmp/bov_out/Boveda-503.apk "$RAW"
+          "$SIGNER" sign --ks /tmp/signing/bov503.jks --ks-pass pass:bov503 --key-pass pass:bov503 --out /tmp/bov_out/Boveda-503.apk "$RAW"
       - uses: actions/upload-artifact@v4
         with:
           name: Boveda-503-APK

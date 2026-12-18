@@ -15,6 +15,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -30,6 +32,7 @@ import java.util.zip.ZipInputStream;
 public class MainActivity extends Activity {
   private WebView wv;
   private boolean hadPerm = false;
+  private ValueCallback<Uri[]> filePathCallback;
 
   private boolean hasStoragePerm() {
     if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
@@ -55,6 +58,23 @@ public class MainActivity extends Activity {
     WebSettings s = wv.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setCacheMode(WebSettings.LOAD_NO_CACHE); wv.clearCache(true);
     wv.setWebViewClient(new WebViewClient());
+    wv.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
+        if (filePathCallback != null) { try { filePathCallback.onReceiveValue(null); } catch (Exception ignored) {} }
+        filePathCallback = callback;
+        try {
+          Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+          i.addCategory(Intent.CATEGORY_OPENABLE);
+          i.setType("*/*");
+          if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+          startActivityForResult(Intent.createChooser(i, "Seleccionar archivo"), 1001);
+        } catch (Exception e) {
+          filePathCallback = null;
+          return false;
+        }
+        return true;
+      }
+    });
     wv.addJavascriptInterface(new VaultBridge(), "AndroidVault");
     wv.loadUrl("file:///android_asset/www/index.html");
     setContentView(wv);
@@ -69,7 +89,24 @@ public class MainActivity extends Activity {
     }
   }
 
-  class VaultBridge {
+@Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    if (requestCode == 1001 && filePathCallback != null) {
+      Uri[] results = null;
+      if (resultCode == RESULT_OK && data != null) {
+        if (data.getClipData() != null) {
+          int n = data.getClipData().getItemCount();
+          results = new Uri[n];
+          for (int i = 0; i < n; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+        } else if (data.getData() != null) {
+          results = new Uri[]{ data.getData() };
+        }
+      }
+      filePathCallback.onReceiveValue(results);
+      filePathCallback = null;
+    } else super.onActivityResult(requestCode, resultCode, data);
+  }
+
+    class VaultBridge {
     private String cat(String n) {
       String l = n.toLowerCase();
       if (l.endsWith(".apk")) return "APKs";
@@ -130,19 +167,48 @@ public class MainActivity extends Activity {
       } catch (Exception e) { return "{\"items\":[],\"perm\":false}"; }
     }
 
+    private void walkApks(File dir, Map<String, File> map, int depth) {
+      if (dir == null || !dir.exists() || depth > 6 || map.size() >= 800) return;
+      String dn = dir.getName();
+      if (dn.startsWith(".") || dn.equals("Android") || dn.equals("node_modules")) return;
+      File[] fs = dir.listFiles();
+      if (fs == null) return;
+      for (File f : fs) {
+        if (f.isDirectory()) walkApks(f, map, depth + 1);
+        else if (f.getName().toLowerCase().endsWith(".apk")) map.put(f.getAbsolutePath(), f);
+      }
+    }
+
+    @JavascriptInterface public boolean canInstall() {
+      if (Build.VERSION.SDK_INT >= 26) return getPackageManager().canRequestPackageInstalls();
+      return true;
+    }
+
+    @JavascriptInterface public void askInstallPerm() {
+      if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+        runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
+      }
+    }
+
     @JavascriptInterface public String listApks() {
       try {
-        File dir = new File(Environment.getExternalStorageDirectory(), "Download/APKs_Listos_Para_Instalar");
-        File[] fs = dir.listFiles((d, n) -> n.toLowerCase().endsWith(".apk"));
-        PackageManager pm = getPackageManager(); JSONArray arr = new JSONArray();
-        if (fs != null) {
-          Arrays.sort(fs, Comparator.comparing(File::getName));
-          for (File f : fs) {
-            android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
-            String pkg = pi != null ? pi.packageName : ""; boolean inst = false;
-            if (!pkg.isEmpty()) { try { pm.getPackageInfo(pkg, 0); inst = true; } catch (Exception ignored) {} }
-            arr.put(new JSONObject().put("name", f.getName()).put("path", f.getAbsolutePath()).put("size", f.length()).put("installed", inst).put("package", pkg));
-          }
+        Map<String, File> map = new LinkedHashMap<>();
+        File base = Environment.getExternalStorageDirectory();
+        File[] pref = { new File(base, "Download/APKs_Listos_Para_Instalar"), new File(base, "Download"), new File(base, "Paquetes_Respaldos") };
+        for (File d : pref) if (d.exists()) walkApks(d, map, 0);
+        if (map.isEmpty()) walkApks(base, map, 0);
+        List<File> list = new ArrayList<>(map.values());
+        Collections.sort(list, Comparator.comparing(File::getName));
+        PackageManager pm = getPackageManager();
+        JSONArray arr = new JSONArray();
+        for (File f : list) {
+          android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+          String pkg = pi != null ? pi.packageName : "";
+          boolean inst = false;
+          if (!pkg.isEmpty()) { try { pm.getPackageInfo(pkg, 0); inst = true; } catch (Exception ignored) {} }
+          JSONObject o = new JSONObject().put("name", f.getName()).put("path", f.getAbsolutePath()).put("size", f.length()).put("installed", inst).put("package", pkg);
+          if (pi == null) o.put("error", "APK ilegible");
+          arr.put(o);
         }
         return new JSONObject().put("apks", arr).toString();
       } catch (Exception e) { return "{\"apks\":[]}"; }
@@ -170,10 +236,17 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public String installApk(String p) {
       try {
-        File f = new File(p); Uri uri = FileProvider.getUriForFile(MainActivity.this, "com.boveda503.app.provider", f);
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+          askInstallPerm();
+          return "{\"ok\":false,\"needPerm\":true,\"msg\":\"Activa Permitir instalación de apps desconocidas para Bóveda 503\"}";
+        }
+        File f = new File(p);
+        if (!f.exists()) return "{\"ok\":false,\"msg\":\"No existe: " + f.getName() + "\"}";
+        Uri uri = FileProvider.getUriForFile(MainActivity.this, "com.boveda503.app.provider", f);
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(i); return "{\"ok\":true,\"msg\":\"Instalando " + f.getName() + "\"}";
-      } catch (Exception e) { return "{\"ok\":false,\"msg\":\"" + e.getMessage() + "\"}"; }
+        runOnUiThread(() -> startActivity(i));
+        return "{\"ok\":true,\"msg\":\"Instalando " + f.getName() + "\"}";
+      } catch (Exception e) { return "{\"ok\":false,\"msg\":\"" + e.toString().replace("\"", "'") + "\"}"; }
     }
     @JavascriptInterface public String extractZip(String p) {
       try {
